@@ -195,12 +195,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       const installId = payload.install_id || payload.install?.id || payload.id;
       const planId = Number(payload.license_plan_id || payload.license?.plan_id || payload.plan_id);
       if (!installId) throw new Error('Freemius не повернув install_id. Активацію не збережено.');
-      if (planId && planId !== PLAN_ID) throw new Error('Цей ключ належить іншому тарифу. Потрібен план PRO Lifetime.');
+      if (planId !== PLAN_ID) throw new Error('Freemius повернув інший або невідомий тариф. Потрібен саме PRO Lifetime (Plan ID 87701).');
       await chrome.storage.local.set({
         licenseKey,
         licenseUid: uid,
         licenseInstallId: String(installId),
-        licensePlanId: planId || PLAN_ID,
+        licensePlanId: planId,
         licenseActive: true,
         licenseLastVerifiedAt: 0
       });
