@@ -1,16 +1,16 @@
 # Freemius product setup notes
 
-Recommended initial configuration (confirm the exact controls in your Freemius dashboard):
+Freemius product has been created.
 
-- Product name: FB-to-HumHub Reposter PRO
-- Billing: one-time payment / lifetime plan
-- Launch price: USD 29
-- Regular price: USD 39
-- License activation limit: 1 site / 1 HumHub installation
+- Product ID: **49637**
+- Plan ID: **87701**
+- Checkout URL: https://checkout.freemius.com/product/49637/plan/87701/
+- Price: **USD 39 one-time / lifetime**
+- License activation target: 1 HumHub installation (confirm and enforce this in Freemius settings)
 - Trial: 24 hours, measured from first completed setup/activation in the extension (the extension must enforce this exact behavior; do not assume Freemius automatically provides it)
 - Product access: lifetime use; updates while the product is maintained
 - Support: 12 months by email
 
-After creating the product, replace `{{FREMIUS_CHECKOUT_URL}}` in the sales page and email template with the actual Freemius checkout URL. Do not publish the placeholder.
+The checkout link is now inserted in the sales page and email template.
 
-**Important:** Freemius licensing and checkout are not yet integrated into the extension. The extension must be connected to the real Freemius license verification flow before the product is sold. Do not represent a client-side-only license flag as secure license validation.
+**Important:** Freemius licensing and checkout are not yet integrated into the extension. The extension must be connected to the real Freemius license verification flow before paid licenses can securely unlock publishing. Do not represent a client-side-only license flag as secure license validation.
