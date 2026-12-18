@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function makeUid(siteUrl) {
-    const canonical = new URL(siteUrl).origin.toLowerCase() + new URL(siteUrl).pathname.replace(/\\/$/, '');
+    const canonical = new URL(siteUrl).origin.toLowerCase() + new URL(siteUrl).pathname.replace(/\/$/, '');
     const bytes = new TextEncoder().encode('FB-to-HumHub-Reposter:' + canonical);
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     return Array.from(new Uint8Array(digest).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
