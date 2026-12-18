@@ -99,10 +99,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       site = new URL(rawUrl);
       if (site.protocol !== 'https:' || site.username || site.password) throw new Error();
     } catch (_) {
-      setMessage(status, 'Enter a valid HTTPS HumHub URL, for example https://your-community.com');
+      setMessage(status, tr('invalidUrl'));
       return;
     }
-    if (!apiToken) { setMessage(status, 'Enter your API Bearer Token.'); return; }
+    if (!apiToken) { setMessage(status, tr('enterToken')); return; }
 
     $('saveBtn').disabled = true;
     try {
@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const alreadyGranted = await chrome.permissions.contains({ origins: [originPattern] });
       if (!alreadyGranted) {
         const granted = await chrome.permissions.request({ origins: [originPattern] });
-        if (!granted) throw new Error('Permission to connect to this website was not granted.');
+        if (!granted) throw new Error(tr('permissionDenied'));
       }
       const siteUrl = site.origin + site.pathname.replace(/\/$/, '');
       await chrome.storage.local.set({ siteUrl, apiToken, spacesList });
@@ -128,7 +128,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     status.textContent = tr('testWait');
     try {
       const response = await chrome.runtime.sendMessage({ action: 'TEST_HUMHUB_CONNECTION' });
-      if (!response?.success) throw new Error(response?.error || 'Unknown error');
+      if (!response?.success) throw new Error(response?.error || tr('unknownError'));
       const user = response.data?.user || {};
       const stored = await chrome.storage.local.get(['trialStartedAt']);
       if (!Number(stored.trialStartedAt)) {
