@@ -47,6 +47,30 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('unload', () => clearInterval(clockTimer));
   if (data.licenseActive) $('licenseState').textContent = 'Checking PRO status...';
 
+  $('purchaseEmail').addEventListener('change', async () => {
+    await chrome.storage.local.set({ purchaseEmail: $('purchaseEmail').value.trim().toLowerCase() });
+  });
+
+  // If the customer entered their checkout email before purchasing, verify again when the popup is reopened.
+  if (data.purchaseEmail) {
+    $('activateBtn').disabled = true;
+    licenseStatus.style.color = '#555';
+    licenseStatus.textContent = 'Checking purchase status with UAServer...';
+    chrome.runtime.sendMessage({ action: 'CHECK_PRO_PAYMENT', email: data.purchaseEmail })
+      .then((response) => {
+        if (!response?.success) throw new Error(response?.error || 'Purchase not confirmed yet.');
+        $('licenseState').textContent = 'PRO activated ✓';
+        trialStartedAt = null;
+        renderTrial();
+        setMessage(licenseStatus, 'Payment confirmed. Lifetime PRO is active.', true);
+      })
+      .catch((error) => {
+        $('licenseState').textContent = 'PRO is not activated';
+        setMessage(licenseStatus, error.message);
+      })
+      .finally(() => { $('activateBtn').disabled = false; });
+  }
+
   $('saveBtn').addEventListener('click', async () => {
     const rawUrl = $('siteUrl').value.trim();
     const apiToken = $('apiToken').value.trim();
