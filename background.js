@@ -1,4 +1,6 @@
 const API_PREFIX = '/api/v1';
+const TRIAL_DURATION_MS = 24 * 60 * 60 * 1000;
+const PAYMENT_URL = 'https://checkout.freemius.com/product/49637/plan/87701/';
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'TEST_HUMHUB_CONNECTION') {
@@ -15,6 +17,15 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return true;
   }
 });
+
+async function assertTrialAvailable() {
+  const { trialStartedAt } = await chrome.storage.local.get(['trialStartedAt']);
+  const started = Number(trialStartedAt);
+  if (!started) throw new Error('Спочатку завершіть налаштування розширення. У налаштуваннях почнеться 24-годинний пробний період.');
+  if (Date.now() >= started + TRIAL_DURATION_MS) {
+    throw new Error('24-годинний пробний період завершився. Для продовження публікації придбайте довічну ліцензію: ' + PAYMENT_URL);
+  }
+}
 
 async function getSettings() {
   const settings = await chrome.storage.local.get(['siteUrl', 'apiToken', 'spacesList']);
@@ -78,8 +89,6 @@ async function testConnection() {
 }
 
 async function resolveContentContainer(siteUrl, apiToken, spaceId) {
-  // The configured number is the Space ID. The post endpoint requires
-  // contentcontainer_id, which is a different identifier in HumHub.
   const space = await apiRequest(siteUrl, apiToken, '/space/' + encodeURIComponent(spaceId));
   const containerId = space?.contentcontainer_id;
   if (!containerId || !/^\d+$/.test(String(containerId))) {
@@ -89,38 +98,29 @@ async function resolveContentContainer(siteUrl, apiToken, spaceId) {
 }
 
 async function handlePublish({ containerId: spaceId, message, imageUrls = [] }) {
+  await assertTrialAvailable();
   const { siteUrl, apiToken } = await getSettings();
   const id = String(spaceId || '').trim();
-  if (!/^\d+$/.test(id)) {
-    throw new Error('Некоректний ID простору HumHub: ' + id);
-  }
-  if (!String(message || '').trim()) {
-    throw new Error('Не вдалося отримати текст допису Facebook.');
-  }
+  if (!/^\d+$/.test(id)) throw new Error('Некоректний ID простору HumHub: ' + id);
+  if (!String(message || '').trim()) throw new Error('Не вдалося отримати текст допису Facebook.');
 
   const target = await resolveContentContainer(siteUrl, apiToken, id);
-  const postData = await apiRequest(
-    siteUrl,
-    apiToken,
-    '/post/container/' + encodeURIComponent(target.containerId),
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data: { message: String(message).trim() } })
-    }
-  );
+  const postData = await apiRequest(siteUrl, apiToken, '/post/container/' + encodeURIComponent(target.containerId), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data: { message: String(message).trim() } })
+  });
   const postId = postData?.id;
-
-  if (!postId) {
-    throw new Error('HumHub прийняв запит, але не повернув ID створеного допису. Відповідь: ' + JSON.stringify(postData).slice(0, 500));
-  }
+  if (!postId) throw new Error('HumHub прийняв запит, але не повернув ID створеного допису. Відповідь: ' + JSON.stringify(postData).slice(0, 500));
 
   let attachedCount = 0;
   let failedImages = 0;
   const urls = [...new Set((Array.isArray(imageUrls) ? imageUrls : []).filter(url => {
     try {
       const parsed = new URL(url);
-      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      return (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+        (parsed.hostname === 'fbcdn.net' || parsed.hostname.endsWith('.fbcdn.net') ||
+         parsed.hostname === 'facebook.com' || parsed.hostname.endsWith('.facebook.com'));
     } catch (_) { return false; }
   }))].slice(0, 10);
 
@@ -128,23 +128,11 @@ async function handlePublish({ containerId: spaceId, message, imageUrls = [] }) 
     const formData = new FormData();
     for (let i = 0; i < urls.length; i++) {
       try {
-        const imageResponse = await fetch(urls[i], {
-          method: 'GET',
-          credentials: 'include',
-          cache: 'no-store'
-        });
-        if (!imageResponse.ok) {
-          failedImages++;
-          continue;
-        }
+        const imageResponse = await fetch(urls[i], { method: 'GET', credentials: 'include', cache: 'no-store' });
+        if (!imageResponse.ok) { failedImages++; continue; }
         const blob = await imageResponse.blob();
-        if (!blob.type.startsWith('image/') || blob.size === 0 || blob.size > 20 * 1024 * 1024) {
-          failedImages++;
-          continue;
-        }
-        const ext = blob.type.includes('png') ? 'png' :
-          blob.type.includes('webp') ? 'webp' :
-          blob.type.includes('gif') ? 'gif' : 'jpg';
+        if (!blob.type.startsWith('image/') || blob.size === 0 || blob.size > 20 * 1024 * 1024) { failedImages++; continue; }
+        const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : blob.type.includes('gif') ? 'gif' : 'jpg';
         formData.append('files[]', blob, 'facebook-image-' + (i + 1) + '.' + ext);
         attachedCount++;
       } catch (error) {
@@ -152,21 +140,12 @@ async function handlePublish({ containerId: spaceId, message, imageUrls = [] }) 
         console.warn('Не вдалося завантажити зображення Facebook:', error);
       }
     }
-
     if (attachedCount) {
-      await apiRequest(siteUrl, apiToken, '/post/' + encodeURIComponent(postId) + '/upload-files', {
-        method: 'POST',
-        body: formData
-      });
+      await apiRequest(siteUrl, apiToken, '/post/' + encodeURIComponent(postId) + '/upload-files', { method: 'POST', body: formData });
     }
   }
-
   return {
-    postId,
-    spaceId: id,
-    spaceName: target.spaceName,
-    attachedCount,
-    failedImages,
+    postId, spaceId: id, spaceName: target.spaceName, attachedCount, failedImages,
     message: failedImages
       ? 'Опубліковано у просторі «' + target.spaceName + '». Фото додано: ' + attachedCount + ', не вдалося завантажити: ' + failedImages + '.'
       : 'Опубліковано у просторі «' + target.spaceName + '».'
