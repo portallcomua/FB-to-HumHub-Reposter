@@ -3,14 +3,18 @@
   "name": "FB to HumHub Reposter",
   "version": "1.2.1",
   "description": "Republish supported Facebook posts with text and photos to a selected HumHub space",
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "host_permissions": [
     "https://*.facebook.com/*",
     "https://*.fbcdn.net/*",
     "https://api.freemius.com/*",
     "https://uaserver.pp.ua/*"
   ],
-  "optional_host_permissions": ["https://*/*"],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "FB-to-HumHub Reposter"
@@ -20,9 +24,16 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://*.facebook.com/*"],
-      "js": ["content.js"],
-      "css": ["styles.css"],
+      "matches": [
+        "https://*.facebook.com/*"
+      ],
+      "js": [
+        "locale.js",
+        "content.js"
+      ],
+      "css": [
+        "styles.css"
+      ],
       "run_at": "document_idle"
     }
   ]
