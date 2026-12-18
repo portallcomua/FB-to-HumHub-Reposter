@@ -1,12 +1,15 @@
 {
   "manifest_version": 3,
   "name": "FB to HumHub Reposter",
-  "version": "1.1.1",
-  "description": "Публікація дописів із Facebook у вибраний простір HumHub із завантаженням фото",
+  "version": "1.2.0",
+  "description": "Публікація підтримуваних дописів Facebook із текстом і фото у вибраний простір HumHub",
   "permissions": ["storage"],
   "host_permissions": [
     "https://*.facebook.com/*",
-    "<all_urls>"
+    "https://api.freemius.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
   ],
   "action": {
     "default_popup": "popup.html",
