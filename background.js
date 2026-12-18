@@ -59,7 +59,9 @@ async function checkProPayment(emailValue) {
   }
   if (payload.valid !== true || payload.status !== 'active' || payload.environment === 'sandbox') {
     await chrome.storage.local.remove(['licenseActive', 'licenseLastVerifiedAt']);
-    throw new Error('Оплату для цього email ще не знайдено. Переконайтеся, що Freemius надіслав вебхук, і повторіть перевірку трохи пізніше.');
+    const error = new Error('Оплату для цього email ще не знайдено. Переконайтеся, що Freemius надіслав вебхук, і повторіть перевірку трохи пізніше.');
+    error.paymentInvalid = true;
+    throw error;
   }
 
   const now = Date.now();
@@ -92,6 +94,7 @@ async function validateStoredLicense() {
     await checkProPayment(state.purchaseEmail);
     return true;
   } catch (error) {
+    if (error.paymentInvalid) return false;
     const lastVerified = Number(state.licenseLastVerifiedAt) || 0;
     // Preserve a previously confirmed purchase during a temporary UAServer outage.
     if (lastVerified && Date.now() - lastVerified <= 24 * 60 * 60 * 1000) return true;
