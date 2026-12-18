@@ -37,10 +37,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     note.textContent = 'Залишок пробного періоду (години : хвилини : секунди).';
   }
 
-  function makeUid() {
-    const bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  async function makeUid(siteUrl) {
+    const canonical = new URL(siteUrl).origin.toLowerCase() + new URL(siteUrl).pathname.replace(/\\/$/, '');
+    const bytes = new TextEncoder().encode('FB-to-HumHub-Reposter:' + canonical);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
   }
 
   function freemiusUrl(path) {
@@ -64,10 +65,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function validateLicense(showResult = true) {
     const saved = await chrome.storage.local.get([
-      'licenseKey', 'licenseUid', 'licenseInstallId', 'licensePlanId'
+      'licenseKey', 'licenseUid', 'licenseInstallId', 'licensePlanId',
+      'licenseSiteUrl', 'siteUrl'
     ]);
     if (!saved.licenseKey || !saved.licenseUid || !saved.licenseInstallId) {
       $('licenseState').textContent = 'Ліцензія не активована';
+      return false;
+    }
+    if (!saved.siteUrl || saved.licenseSiteUrl !== saved.siteUrl) {
+      $('licenseState').textContent = 'Ліцензія прив’язана до іншого сайту HumHub';
+      if (showResult) setMessage(licenseStatus, 'Деактивуйте ліцензію або поверніть адресу раніше прив’язаного HumHub.');
       return false;
     }
     const url = new URL(freemiusUrl('/installs/' + encodeURIComponent(saved.licenseInstallId) + '/license.json'));
@@ -176,8 +183,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     licenseStatus.style.color = '#555';
     licenseStatus.textContent = 'Активую ліцензію у Freemius...';
     try {
-      const saved = await chrome.storage.local.get(['licenseUid', 'licenseInstallId', 'licenseKey']);
-      const uid = saved.licenseUid || makeUid();
+      const settings = await chrome.storage.local.get(['siteUrl']);
+      if (!settings.siteUrl) throw new Error('Спочатку збережіть HTTPS-адресу HumHub.');
+      const saved = await chrome.storage.local.get(['licenseUid', 'licenseInstallId', 'licenseKey', 'licenseSiteUrl']);
+      if (saved.licenseKey && saved.licenseInstallId &&
+          (saved.licenseKey !== licenseKey || saved.licenseSiteUrl !== settings.siteUrl)) {
+        throw new Error('Спочатку деактивуйте поточну ліцензію. Один ключ прив’язується до одного HumHub-сайту.');
+      }
+      const uid = saved.licenseUid || await makeUid(settings.siteUrl);
       if (saved.licenseKey && saved.licenseInstallId && saved.licenseKey === licenseKey) {
         await validateLicense(true);
         return;
@@ -188,7 +201,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         body: JSON.stringify({
           uid,
           license_key: licenseKey,
-          title: 'FB-to-HumHub Reposter – Chrome',
+          title: 'HumHub: ' + settings.siteUrl,
+          url: settings.siteUrl,
           version: chrome.runtime.getManifest().version
         })
       });
@@ -201,6 +215,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         licenseUid: uid,
         licenseInstallId: String(installId),
         licensePlanId: planId,
+        licenseSiteUrl: settings.siteUrl,
         licenseActive: true,
         licenseLastVerifiedAt: 0
       });
@@ -233,7 +248,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         })
       });
       await chrome.storage.local.remove([
-        'licenseKey', 'licenseUid', 'licenseInstallId', 'licensePlanId',
+        'licenseKey', 'licenseUid', 'licenseInstallId', 'licensePlanId', 'licenseSiteUrl',
         'licenseActive', 'licenseLastVerifiedAt'
       ]);
       $('licenseKey').value = '';
