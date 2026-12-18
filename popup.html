@@ -8,15 +8,27 @@
     label { font-weight: bold; display: block; margin-top: 10px; }
     input, textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px; border: 1px solid #ccc; border-radius: 4px; }
     textarea { height: 90px; font-family: monospace; }
-    button { margin-top: 10px; width: 100%; padding: 9px; background: #21a1b3; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
-    button:hover { background: #198291; }
+    button, .action-link { margin-top: 10px; width: 100%; box-sizing: border-box; display: block; padding: 9px; background: #21a1b3; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; text-align: center; text-decoration: none; }
+    button:hover, .action-link:hover { opacity: .9; }
+    .action-link.pay { background: #0878ed; }
+    .action-link.download { background: #34495e; }
     button:disabled { opacity: .65; cursor: wait; }
     .hint { font-size: 11px; color: #666; margin-top: 3px; line-height: 1.4; }
+    #trialBox { margin: 12px 0; padding: 10px; background: #eef7ff; border-radius: 7px; line-height: 1.5; }
+    #trialClock { font-size: 19px; font-weight: bold; color: #0878ed; }
     #status { margin-top: 9px; line-height: 1.4; font-weight: bold; white-space: pre-wrap; overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
   <h3 style="margin:0 0 8px 0;">Налаштування HumHub</h3>
+  <div id="trialBox">
+    <div><strong>Безкоштовний пробний період — 24 години</strong></div>
+    <div id="trialClock">Ще не активовано</div>
+    <div class="hint" id="trialNote">Відлік почнеться після першого збереження налаштувань.</div>
+  </div>
+  <a class="action-link pay" href="https://checkout.freemius.com/product/49637/plan/87701/" target="_blank">Оплатити довічну ліцензію — $39</a>
+  <a class="action-link download" href="https://github.com/portallcomua/FB-to-HumHub-Reposter/releases/latest" target="_blank">Завантажити / оновити розширення</a>
+
   <label>URL вашого сайту:</label>
   <input type="url" id="siteUrl" placeholder="https://ukrbook.pp.ua">
   <div class="hint">Вкажіть адресу сайту без /api/v1 і без кінцевого слеша.</div>
