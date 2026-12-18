@@ -23,9 +23,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 async function validateStoredLicense() {
   const state = await chrome.storage.local.get([
     'licenseKey', 'licenseUid', 'licenseInstallId', 'licensePlanId',
-    'licenseLastVerifiedAt'
+    'licenseLastVerifiedAt', 'licenseSiteUrl', 'siteUrl'
   ]);
   if (!state.licenseKey || !state.licenseUid || !state.licenseInstallId) return false;
+  if (!state.siteUrl || state.licenseSiteUrl !== state.siteUrl) return false;
 
   const url = new URL(
     '/v1/products/' + FREEMIUS_PRODUCT_ID + '/installs/' +
