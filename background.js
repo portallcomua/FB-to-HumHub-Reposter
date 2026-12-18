@@ -1,12 +1,19 @@
 const API_PREFIX = '/api/v1';
 const TRIAL_DURATION_MS = 24 * 60 * 60 * 1000;
-const FREEMIUS_PRODUCT_ID = 49637;
-const FREEMIUS_PLAN_ID = 87701;
+const UPB_LICENSE_STATUS_URL = 'https://uaserver.pp.ua/wp-json/upb/v1/license/status';
+const UPB_SERVICE_ID = '67';
 const PAYMENT_URL = 'https://checkout.freemius.com/product/49637/plan/87701/';
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'TEST_HUMHUB_CONNECTION') {
     testConnection()
+      .then((data) => sendResponse({ success: true, data }))
+      .catch((err) => sendResponse({ success: false, error: err.message }));
+    return true;
+  }
+
+  if (request.action === 'CHECK_PRO_PAYMENT') {
+    checkProPayment(request.email)
       .then((data) => sendResponse({ success: true, data }))
       .catch((err) => sendResponse({ success: false, error: err.message }));
     return true;
@@ -20,53 +27,72 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 });
 
+function normalizeEmail(value) {
+  return String(value || '').trim().toLowerCase();
+}
+
+async function checkProPayment(emailValue) {
+  const email = normalizeEmail(emailValue);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('Вкажіть коректний email, який використовували під час оплати.');
+  }
+  const settings = await chrome.storage.local.get(['siteUrl']);
+  if (!settings.siteUrl) throw new Error('Спочатку вкажіть і збережіть адресу HumHub.');
+
+  const site = new URL(settings.siteUrl);
+  const url = new URL(UPB_LICENSE_STATUS_URL);
+  url.searchParams.set('service', UPB_SERVICE_ID);
+  url.searchParams.set('email', email);
+  url.searchParams.set('domain', site.hostname);
+
+  const response = await fetch(url.toString(), {
+    method: 'GET',
+    headers: { 'Accept': 'application/json' },
+    cache: 'no-store'
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload.message || 'Сервер ліцензій повернув HTTP ' + response.status + '.');
+  }
+  if (payload.valid !== true || payload.status !== 'active' || payload.environment === 'sandbox') {
+    await chrome.storage.local.remove(['licenseActive', 'licenseLastVerifiedAt']);
+    throw new Error('Оплату для цього email ще не знайдено. Переконайтеся, що Freemius надіслав вебхук, і повторіть перевірку трохи пізніше.');
+  }
+
+  const now = Date.now();
+  await chrome.storage.local.set({
+    purchaseEmail: email,
+    licenseActive: true,
+    licenseExpires: Number(payload.expires) || 0,
+    licenseEnvironment: payload.environment || 'production',
+    licenseSiteUrl: settings.siteUrl,
+    licenseLastVerifiedAt: now
+  });
+  await chrome.storage.local.remove(['trialStartedAt', 'trialLastSeenAt']);
+  return {
+    valid: true,
+    lifetime: payload.lifetime === true || !Number(payload.expires),
+    expires: Number(payload.expires) || 0,
+    email
+  };
+}
+
 async function validateStoredLicense() {
   const state = await chrome.storage.local.get([
-    'licenseKey', 'licenseUid', 'licenseInstallId', 'licensePlanId',
-    'licenseLastVerifiedAt', 'licenseSiteUrl', 'siteUrl'
+    'purchaseEmail', 'licenseActive', 'licenseLastVerifiedAt',
+    'licenseSiteUrl', 'siteUrl'
   ]);
-  if (!state.licenseKey || !state.licenseUid || !state.licenseInstallId) return false;
+  if (!state.purchaseEmail || !state.licenseActive) return false;
   if (!state.siteUrl || state.licenseSiteUrl !== state.siteUrl) return false;
 
-  const url = new URL(
-    '/v1/products/' + FREEMIUS_PRODUCT_ID + '/installs/' +
-    encodeURIComponent(state.licenseInstallId) + '/license.json',
-    'https://api.freemius.com'
-  );
-  url.searchParams.set('uid', state.licenseUid);
-  url.searchParams.set('license_key', state.licenseKey);
-
   try {
-    const response = await fetch(url.toString(), {
-      method: 'GET',
-      headers: { 'Accept': 'application/json' },
-      cache: 'no-store'
-    });
-    if (!response.ok) throw new Error('Freemius HTTP ' + response.status);
-    const payload = await response.json();
-    const license = payload.license || payload;
-    const planId = Number(license.plan_id || payload.license_plan_id || state.licensePlanId);
-    const expiration = license.expiration || null;
-    const valid = planId === FREEMIUS_PLAN_ID &&
-      license.is_cancelled !== true &&
-      (!expiration || new Date(expiration.replace(' ', 'T') + (expiration.includes('Z') ? '' : 'Z')).getTime() > Date.now());
-
-    if (!valid) {
-      await chrome.storage.local.remove(['licenseActive', 'licenseLastVerifiedAt']);
-      return false;
-    }
-    await chrome.storage.local.set({
-      licenseActive: true,
-      licensePlanId: planId,
-      licenseLastVerifiedAt: Date.now()
-    });
+    await checkProPayment(state.purchaseEmail);
     return true;
   } catch (error) {
     const lastVerified = Number(state.licenseLastVerifiedAt) || 0;
-    // Keep an already verified lifetime license usable during a temporary Freemius outage,
-    // but never extend this offline grace beyond 24 hours.
+    // Preserve a previously confirmed purchase during a temporary UAServer outage.
     if (lastVerified && Date.now() - lastVerified <= 24 * 60 * 60 * 1000) return true;
-    throw new Error('Не вдалося перевірити ліцензію у Freemius. Перевірте інтернет і повторіть. ' + error.message);
+    throw error;
   }
 }
 
@@ -84,7 +110,7 @@ async function assertTrialAvailable() {
     throw new Error('Виявлено зміну системного часу. Виправте дату й час пристрою та повторіть.');
   }
   if (now >= started + TRIAL_DURATION_MS) {
-    throw new Error('24-годинний пробний період завершився. Активуйте довічну ліцензію: ' + PAYMENT_URL);
+    throw new Error('24-годинний пробний період завершився. Придбайте PRO: ' + PAYMENT_URL);
   }
   await chrome.storage.local.set({ trialLastSeenAt: now });
 }
