@@ -3,9 +3,12 @@
   "name": "FB to HumHub Reposter",
   "version": "1.2.0",
   "description": "Публікація підтримуваних дописів Facebook із текстом і фото у вибраний простір HumHub",
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "host_permissions": [
     "https://*.facebook.com/*",
+    "https://*.fbcdn.net/*",
     "https://api.freemius.com/*"
   ],
   "optional_host_permissions": [
@@ -20,9 +23,15 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://*.facebook.com/*"],
-      "js": ["content.js"],
-      "css": ["styles.css"],
+      "matches": [
+        "https://*.facebook.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "styles.css"
+      ],
       "run_at": "document_idle"
     }
   ]
