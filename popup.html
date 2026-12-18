@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { width: 320px; font-family: Arial, sans-serif; padding: 12px; font-size: 13px; color: #1c1e21; }
+    label { font-weight: bold; display: block; margin-top: 10px; }
+    input, textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px; border: 1px solid #ccc; border-radius: 4px; }
+    textarea { height: 90px; font-family: monospace; }
+    button { margin-top: 10px; width: 100%; padding: 9px; background: #21a1b3; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #198291; }
+    button:disabled { opacity: .65; cursor: wait; }
+    .hint { font-size: 11px; color: #666; margin-top: 3px; line-height: 1.4; }
+    #status { margin-top: 9px; line-height: 1.4; font-weight: bold; white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h3 style="margin:0 0 8px 0;">Налаштування HumHub</h3>
+  <label>URL вашого сайту:</label>
+  <input type="url" id="siteUrl" placeholder="https://ukrbook.pp.ua">
+  <div class="hint">Вкажіть адресу сайту без /api/v1 і без кінцевого слеша.</div>
+
+  <label>API Bearer Token:</label>
+  <input type="password" id="apiToken" placeholder="Вставте токен з HumHub">
+
+  <label>Простори HumHub (формат: ID простору = Назва):</label>
+  <textarea id="spacesList" placeholder="12 = Новини&#10;15 = Цікаве з мережі&#10;1 = Мій профіль"></textarea>
+  <div class="hint">Кожен простір з нового рядка. Вказуйте саме ID простору з API HumHub, не contentcontainer_id. Розширення автоматично визначить contentcontainer_id для правильної публікації.</div>
+
+  <button id="saveBtn">Зберегти налаштування</button>
+  <button id="testBtn" type="button">Перевірити підключення до HumHub</button>
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

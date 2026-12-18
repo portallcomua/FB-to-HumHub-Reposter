@@ -1,0 +1,218 @@
+(() => {
+  const BUTTON_LABEL = 'В HumHub';
+  let scanQueued = false;
+
+  function queueScan() {
+    if (scanQueued) return;
+    scanQueued = true;
+    requestAnimationFrame(() => {
+      scanQueued = false;
+      injectButtons();
+    });
+  }
+
+  function findActionBar(article) {
+    const candidates = Array.from(article.querySelectorAll('[role="button"]'));
+    const action = candidates.find((el) => {
+      const label = [
+        el.getAttribute('aria-label') || '',
+        el.getAttribute('data-testid') || '',
+        el.innerText || ''
+      ].join(' ').toLowerCase();
+      return /like|подобається|нравится|комент|comment|коммент|share|поширити|поделиться/.test(label);
+    });
+    if (!action) return null;
+
+    let node = action.parentElement;
+    for (let i = 0; node && i < 5; i++, node = node.parentElement) {
+      const text = (node.innerText || '').toLowerCase();
+      if (text.length < 1200 && /like|подобається|нравится/.test(text) &&
+          /comment|комент|коммент/.test(text)) {
+        return node;
+      }
+    }
+    return action.parentElement?.parentElement || action.parentElement;
+  }
+
+  function injectButtons() {
+    if (!document.body) return;
+    document.querySelectorAll('[role="article"]').forEach((article) => {
+      if (article.querySelector(':scope .hh-repost-wrapper')) return;
+
+      const actionBar = findActionBar(article);
+      if (!actionBar) return;
+
+      const wrapper = document.createElement('span');
+      wrapper.className = 'hh-repost-wrapper';
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'hh-repost-btn';
+      button.textContent = BUTTON_LABEL;
+      button.setAttribute('aria-label', 'Опублікувати цей допис у HumHub');
+
+      button.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        showSpaceMenu(wrapper, article, button);
+      });
+
+      wrapper.appendChild(button);
+      actionBar.appendChild(wrapper);
+    });
+  }
+
+  function showSpaceMenu(wrapper, article, button) {
+    const existing = document.querySelector('.hh-space-dropdown');
+    if (existing) {
+      existing.remove();
+      if (existing.dataset.owner === wrapper.dataset.owner) return;
+    }
+
+    chrome.storage.local.get(['spacesList', 'siteUrl', 'apiToken'], (data) => {
+      if (chrome.runtime.lastError) {
+        showButtonError(button, 'Помилка сховища');
+        return;
+      }
+      if (!data.siteUrl || !data.apiToken) {
+        showButtonError(button, 'Налаштуйте HumHub');
+        return;
+      }
+
+      const lines = String(data.spacesList || '').split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(line => /^\d+\s*=\s*.+$/.test(line));
+
+      if (!lines.length) {
+        showButtonError(button, 'Додайте простори');
+        return;
+      }
+
+      const dropdown = document.createElement('div');
+      dropdown.className = 'hh-space-dropdown';
+      dropdown.setAttribute('role', 'menu');
+
+      lines.forEach((line) => {
+        const separator = line.indexOf('=');
+        const spaceId = line.slice(0, separator).trim();
+        const spaceName = line.slice(separator + 1).trim();
+
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'hh-space-item';
+        item.textContent = '➜ ' + spaceName;
+        item.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          dropdown.remove();
+          publishPost(article, spaceId, spaceName, button);
+        });
+        dropdown.appendChild(item);
+      });
+
+      const rect = wrapper.getBoundingClientRect();
+      dropdown.style.position = 'fixed';
+      dropdown.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 240)) + 'px';
+      dropdown.style.top = Math.max(8, Math.min(rect.top - 8, window.innerHeight - 220)) + 'px';
+      dropdown.dataset.owner = String(Date.now());
+      document.body.appendChild(dropdown);
+
+      const closeMenu = (event) => {
+        if (!dropdown.contains(event.target) && !wrapper.contains(event.target)) {
+          dropdown.remove();
+          document.removeEventListener('click', closeMenu, true);
+          document.removeEventListener('keydown', onKey, true);
+        }
+      };
+      const onKey = (event) => {
+        if (event.key === 'Escape') {
+          dropdown.remove();
+          document.removeEventListener('click', closeMenu, true);
+          document.removeEventListener('keydown', onKey, true);
+        }
+      };
+      setTimeout(() => {
+        document.addEventListener('click', closeMenu, true);
+        document.addEventListener('keydown', onKey, true);
+      }, 0);
+    });
+  }
+
+  function showButtonError(button, message) {
+    const previous = button.textContent;
+    button.textContent = message;
+    button.classList.add('hh-repost-error');
+    setTimeout(() => {
+      button.textContent = previous || BUTTON_LABEL;
+      button.classList.remove('hh-repost-error');
+    }, 3000);
+  }
+
+  function getPostText(article) {
+    const primary = Array.from(article.querySelectorAll('[data-ad-preview="message"]'))
+      .map(el => (el.innerText || el.textContent || '').trim())
+      .filter(Boolean);
+    if (primary.length) return [...new Set(primary)].join('\n\n');
+
+    const blocks = Array.from(article.querySelectorAll('div[dir="auto"]'))
+      .filter(el => !el.closest('[role="button"], [role="toolbar"], .hh-repost-wrapper'))
+      .map(el => (el.innerText || '').trim())
+      .filter(text => text.length > 20)
+      .filter(text => !/^(like|comment|share|подобається|коментувати|поширити|нравится|комментировать)$/i.test(text));
+
+    const unique = [];
+    blocks.forEach(text => {
+      if (!unique.some(existing => existing === text || existing.includes(text))) unique.push(text);
+    });
+    return unique.sort((a, b) => b.length - a.length)[0] || '';
+  }
+
+  function getImageUrls(article) {
+    const urls = Array.from(article.querySelectorAll('img'))
+      .filter(img => img.src && img.naturalWidth > 200 && img.naturalHeight > 150)
+      .filter(img => /fbcdn|scontent|facebook/i.test(img.src))
+      .map(img => img.src);
+    return [...new Set(urls)].slice(0, 10);
+  }
+
+  async function publishPost(article, spaceId, spaceName, button) {
+    button.disabled = true;
+    button.textContent = 'Отримання допису...';
+
+    try {
+      const text = getPostText(article);
+      if (!text) throw new Error('Не вдалося знайти текст допису. Відкрийте допис повністю та повторіть.');
+
+      // Do not append the Facebook source URL to the HumHub post.
+      const imageUrls = getImageUrls(article);
+      button.textContent = 'Публікація у «' + spaceName + '»...';
+      const response = await chrome.runtime.sendMessage({
+        action: 'PUBLISH_TO_HUMHUB',
+        containerId: spaceId,
+        message: text,
+        imageUrls
+      });
+
+      if (!response?.success) throw new Error(response?.error || 'Невідома помилка публікації');
+
+      button.textContent = response.data?.message || ('Опубліковано у «' + spaceName + '» ✓');
+      button.classList.add('hh-repost-success');
+      console.info('FB to HumHub: publication complete', response.data);
+    } catch (error) {
+      console.error('FB to HumHub publication error:', error);
+      button.textContent = 'Помилка: ' + String(error.message || error).slice(0, 48);
+      button.classList.add('hh-repost-error');
+      alert('Не вдалося опублікувати в HumHub.\n\n' + (error.message || error));
+    } finally {
+      button.disabled = false;
+      setTimeout(() => {
+        button.textContent = BUTTON_LABEL;
+        button.classList.remove('hh-repost-success', 'hh-repost-error');
+      }, 6000);
+    }
+  }
+
+  const observer = new MutationObserver(queueScan);
+  if (document.body) observer.observe(document.body, { childList: true, subtree: true });
+  queueScan();
+})();
