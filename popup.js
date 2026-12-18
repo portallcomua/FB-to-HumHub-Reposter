@@ -1,6 +1,25 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
   const status = $('status');
+  let language = 'en';
+  const tr = (key, vars) => HHLocale.t(key, language, vars);
+  function applyLanguage() {
+    document.documentElement.lang = language;
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = tr(el.dataset.i18nPlaceholder); });
+  }
+  await new Promise(resolve => HHLocale.getLanguage(lang => { language = lang; resolve(); }));
+  const languageSelect = $('language');
+  const savedLanguage = await chrome.storage.local.get(['preferredLanguage']);
+  languageSelect.value = savedLanguage.preferredLanguage || 'auto';
+  applyLanguage();
+  languageSelect.addEventListener('change', async () => {
+    const selected = languageSelect.value;
+    await chrome.storage.local.set({ preferredLanguage: selected === 'auto' ? '' : selected });
+    language = selected === 'auto' ? HHLocale.systemLanguage() : selected;
+    applyLanguage();
+    renderTrial();
+  });
   const licenseStatus = $('licenseStatus');
   const TRIAL_MS = 24 * 60 * 60 * 1000;
   let trialStartedAt = null;
@@ -15,15 +34,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const clock = $('trialClock');
     const note = $('trialNote');
     if (!trialStartedAt) {
-      clock.textContent = 'Not started';
-      note.textContent = 'Starts after saving settings and successfully testing the HumHub connection.';
+      clock.textContent = tr('notStarted');
+      note.textContent = tr('trialStart');
       return;
     }
     const remaining = Math.max(0, trialStartedAt + TRIAL_MS - Date.now());
     if (remaining <= 0) {
-      clock.textContent = 'Trial expired';
+      clock.textContent = tr('trialExpired');
       clock.style.color = '#c62828';
-      note.textContent = 'Purchase PRO to continue publishing.';
+      note.textContent = tr('buyContinue');
       return;
     }
     const hours = Math.floor(remaining / 3600000);
@@ -31,7 +50,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const seconds = Math.floor((remaining % 60000) / 1000);
     clock.style.color = '#0878ed';
     clock.textContent = String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
-    note.textContent = 'Time remaining (hours : minutes : seconds).';
+    note.textContent = tr('remaining');
   }
 
   const data = await chrome.storage.local.get([
@@ -45,7 +64,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderTrial();
   clockTimer = setInterval(renderTrial, 1000);
   window.addEventListener('unload', () => clearInterval(clockTimer));
-  if (data.licenseActive) $('licenseState').textContent = 'Checking PRO status...';
+  if (data.licenseActive) $('licenseState').textContent = tr('proChecking');
 
   $('purchaseEmail').addEventListener('change', async () => {
     await chrome.storage.local.set({ purchaseEmail: $('purchaseEmail').value.trim().toLowerCase() });
@@ -55,17 +74,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (data.purchaseEmail) {
     $('activateBtn').disabled = true;
     licenseStatus.style.color = '#555';
-    licenseStatus.textContent = 'Checking purchase status with UAServer...';
+    licenseStatus.textContent = tr('checkingServer');
     chrome.runtime.sendMessage({ action: 'CHECK_PRO_PAYMENT', email: data.purchaseEmail })
       .then((response) => {
         if (!response?.success) throw new Error(response?.error || 'Purchase not confirmed yet.');
-        $('licenseState').textContent = 'PRO activated ✓';
+        $('licenseState').textContent = tr('active');
         trialStartedAt = null;
         renderTrial();
-        setMessage(licenseStatus, 'Payment confirmed. Lifetime PRO is active.', true);
+        setMessage(licenseStatus, tr('paidLifetime'), true);
       })
       .catch((error) => {
-        $('licenseState').textContent = 'PRO is not activated';
+        $('licenseState').textContent = tr('proOff');
         setMessage(licenseStatus, error.message);
       })
       .finally(() => { $('activateBtn').disabled = false; });
@@ -95,7 +114,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       const siteUrl = site.origin + site.pathname.replace(/\/$/, '');
       await chrome.storage.local.set({ siteUrl, apiToken, spacesList });
-      setMessage(status, 'Settings saved. Now click “Test HumHub connection”.', true);
+      setMessage(status, tr('saved'), true);
     } catch (error) {
       setMessage(status, error.message);
     } finally {
@@ -106,7 +125,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('testBtn').addEventListener('click', async () => {
     $('testBtn').disabled = true;
     status.style.color = '#555';
-    status.textContent = 'Testing HumHub API...';
+    status.textContent = tr('testWait');
     try {
       const response = await chrome.runtime.sendMessage({ action: 'TEST_HUMHUB_CONNECTION' });
       if (!response?.success) throw new Error(response?.error || 'Unknown error');
@@ -117,7 +136,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await chrome.storage.local.set({ trialStartedAt, trialLastSeenAt: trialStartedAt });
       }
       renderTrial();
-      setMessage(status, 'Connection successful. Your 24-hour trial is now active.' +
+      setMessage(status, tr('testOk') +
         (user.display_name ? '\nConnected as: ' + user.display_name : ''), true);
     } catch (error) {
       setMessage(status, 'Connection error:\n' + (error.message || error));
@@ -128,21 +147,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   $('activateBtn').addEventListener('click', async () => {
     const email = $('purchaseEmail').value.trim();
-    if (!email) { setMessage(licenseStatus, 'Enter the email address used for your purchase.'); return; }
+    if (!email) { setMessage(licenseStatus, tr('enterEmail')); return; }
     $('activateBtn').disabled = true;
     licenseStatus.style.color = '#555';
-    licenseStatus.textContent = 'Checking your payment with UAServer...';
+    licenseStatus.textContent = tr('paymentWait');
     try {
       const response = await chrome.runtime.sendMessage({ action: 'CHECK_PRO_PAYMENT', email });
       if (!response?.success) throw new Error(response?.error || 'Payment could not be verified.');
-      $('licenseState').textContent = 'PRO activated ✓';
+      $('licenseState').textContent = tr('active');
       trialStartedAt = null;
       renderTrial();
       setMessage(licenseStatus, response.data.lifetime
-        ? 'Payment confirmed. Lifetime PRO is now active for this HumHub setup.'
-        : 'Payment confirmed. PRO is now active.', true);
+        ? tr('paid')
+        : tr('paidSimple'), true);
     } catch (error) {
-      $('licenseState').textContent = 'PRO is not activated';
+      $('licenseState').textContent = tr('proOff');
       setMessage(licenseStatus, error.message);
     } finally {
       $('activateBtn').disabled = false;
