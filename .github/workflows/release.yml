@@ -22,6 +22,7 @@ jobs:
           node --check background.js
           node --check content.js
           node --check popup.js
+          node --check locale.js
 
       - name: Build clean install ZIP
         id: package
@@ -30,7 +31,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then VERSION="$(node -p "require('./manifest.json').version")"; fi
           ZIP="FB-to-HumHub-Reposter-${VERSION}.zip"
-          zip -j "$ZIP" manifest.json background.js content.js styles.css popup.html popup.js
+          zip -j "$ZIP" manifest.json background.js content.js styles.css popup.html popup.js locale.js
           echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
           unzip -t "$ZIP"
           unzip -l "$ZIP"
