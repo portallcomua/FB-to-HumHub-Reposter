@@ -36,8 +36,11 @@ async function checkProPayment(emailValue) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error('Вкажіть коректний email, який використовували під час оплати.');
   }
-  const settings = await chrome.storage.local.get(['siteUrl']);
+  const settings = await chrome.storage.local.get(['siteUrl', 'purchaseEmail', 'licenseSiteUrl']);
   if (!settings.siteUrl) throw new Error('Спочатку вкажіть і збережіть адресу HumHub.');
+  if (settings.purchaseEmail === email && settings.licenseSiteUrl && settings.licenseSiteUrl !== settings.siteUrl) {
+    throw new Error('Ця покупка вже прив’язана до іншої інсталяції HumHub. Зверніться до підтримки для перенесення.');
+  }
 
   const site = new URL(settings.siteUrl);
   const url = new URL(UPB_LICENSE_STATUS_URL);
