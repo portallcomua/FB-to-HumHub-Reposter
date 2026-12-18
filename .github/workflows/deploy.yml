@@ -1,24 +1,13 @@
-name: Deploy to HyperHost
+name: Legacy deployment disabled
 
+# This repository is a Chrome extension project. The former workflow deployed
+# the entire repository to ukrbook.pp.ua and is intentionally disabled.
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 jobs:
-  deploy:
+  disabled:
     runs-on: ubuntu-latest
     steps:
-    - name: Checkout Code
-      uses: actions/checkout@v4
-
-    - name: Deploy via rsync
-      uses: easingthemes/ssh-deploy@main
-      env:
-        SSH_PRIVATE_KEY: ${{ secrets.SSH_KEY }}
-        ARGS: "-rlgoDzvO"
-        SOURCE: "./"
-        REMOTE_HOST: ${{ secrets.SSH_HOST }}
-        REMOTE_USER: ${{ secrets.SSH_USERNAME }}
-        REMOTE_PORT: "22"
-        TARGET: "/home/h75294c/ukrbook.pp.ua/"
+      - name: Explain
+        run: echo "Legacy website deployment is disabled. Use tagged extension release builds after packaging is implemented."
