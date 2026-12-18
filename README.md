@@ -12,7 +12,7 @@ The runtime extension files are in the repository root:
 - `popup.html`
 - `popup.js`
 
-The release workflow validates JavaScript and the manifest on pushes to `main`, builds a clean install ZIP, and publishes that ZIP as a GitHub Release asset when a version tag such as `v1.2.1` is pushed.
+The release workflow validates JavaScript and the manifest on pushes to `main`, builds a ZIP for direct distribution, and publishes that ZIP as a GitHub Release asset when a version tag such as `v1.2.1` is pushed. This is direct distribution outside the Chrome Web Store: Chrome does not automatically update manually installed extension ZIPs. Customers must receive and install a newer build manually if a future update is provided. Do not advertise automatic updates.
 
 ## Payments and PRO activation
 
