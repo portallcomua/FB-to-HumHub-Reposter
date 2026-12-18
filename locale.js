@@ -18,7 +18,7 @@
       connectedAs:"Підключено як: ",connectionError:"Помилка підключення:",enterEmail:"Введіть email, використаний під час покупки.",
       paymentWait:"Перевіряємо оплату через UAServer...",paid:"Оплату підтверджено. Довічний доступ PRO активовано для цієї інсталяції HumHub.",
       paidSimple:"Оплату підтверджено. PRO активовано.",purchaseNotFound:"Оплату ще не підтверджено. Перевірте статус платежу й повторіть спробу.",
-      button:"У HumHub",aria:"Опублікувати цей допис у HumHub",storageError:"Помилка сховища",configure:"Налаштуйте HumHub",
+      invalidUrl:"Введіть коректну HTTPS-адресу HumHub, наприклад https://your-community.com",enterToken:"Введіть API Bearer Token.",permissionDenied:"Доступ до цього сайту не надано.",unknownError:"Невідома помилка",button:"У HumHub",aria:"Опублікувати цей допис у HumHub",storageError:"Помилка сховища",configure:"Налаштуйте HumHub",
       addSpaces:"Додайте простори",gettingPost:"Отримання допису...",publishing:"Публікація у «{name}»...",
       published:"Опубліковано у «{name}» ✓",publishError:"Не вдалося опублікувати в HumHub."
     },
@@ -40,7 +40,7 @@
       connectedAs:"Connected as: ",connectionError:"Connection error:",enterEmail:"Enter the email address used for your purchase.",
       paymentWait:"Checking your payment with UAServer...",paid:"Payment confirmed. Lifetime PRO is active for this HumHub installation.",
       paidSimple:"Payment confirmed. PRO is now active.",purchaseNotFound:"Payment has not been confirmed yet. Check the payment status and try again.",
-      button:"To HumHub",aria:"Publish this post to HumHub",storageError:"Storage error",configure:"Configure HumHub",
+      invalidUrl:"Enter a valid HTTPS HumHub URL, for example https://your-community.com",enterToken:"Enter your API Bearer Token.",permissionDenied:"Permission to connect to this website was not granted.",unknownError:"Unknown error",button:"To HumHub",aria:"Publish this post to HumHub",storageError:"Storage error",configure:"Configure HumHub",
       addSpaces:"Add spaces",gettingPost:"Getting post...",publishing:"Publishing to “{name}”...",
       published:"Published to “{name}” ✓",publishError:"Could not publish to HumHub."
     },
@@ -62,7 +62,7 @@
       connectedAs:"Verbunden als: ",connectionError:"Verbindungsfehler:",enterEmail:"Geben Sie die beim Kauf verwendete E-Mail-Adresse ein.",
       paymentWait:"Zahlung wird bei UAServer geprüft...",paid:"Zahlung bestätigt. PRO ist für diese HumHub-Installation lebenslang aktiv.",
       paidSimple:"Zahlung bestätigt. PRO ist jetzt aktiv.",purchaseNotFound:"Zahlung noch nicht bestätigt. Prüfen Sie den Zahlungsstatus und versuchen Sie es erneut.",
-      button:"Zu HumHub",aria:"Diesen Beitrag auf HumHub veröffentlichen",storageError:"Speicherfehler",configure:"HumHub konfigurieren",
+      invalidUrl:"Geben Sie eine gültige HTTPS-HumHub-URL ein, z. B. https://your-community.com",enterToken:"Geben Sie Ihr API-Bearer-Token ein.",permissionDenied:"Die Berechtigung zum Verbinden mit dieser Website wurde nicht erteilt.",unknownError:"Unbekannter Fehler",button:"Zu HumHub",aria:"Diesen Beitrag auf HumHub veröffentlichen",storageError:"Speicherfehler",configure:"HumHub konfigurieren",
       addSpaces:"Spaces hinzufügen",gettingPost:"Beitrag wird geladen...",publishing:"Veröffentlichung in „{name}“...",
       published:"In „{name}“ veröffentlicht ✓",publishError:"Veröffentlichung auf HumHub fehlgeschlagen."
     },
@@ -84,7 +84,7 @@
       connectedAs:"Connecté en tant que : ",connectionError:"Erreur de connexion :",enterEmail:"Saisissez l’adresse e-mail utilisée pour votre achat.",
       paymentWait:"Vérification du paiement auprès de UAServer...",paid:"Paiement confirmé. PRO à vie est actif pour cette installation HumHub.",
       paidSimple:"Paiement confirmé. PRO est maintenant actif.",purchaseNotFound:"Paiement pas encore confirmé. Vérifiez le statut du paiement et réessayez.",
-      button:"Vers HumHub",aria:"Publier cette publication sur HumHub",storageError:"Erreur de stockage",configure:"Configurez HumHub",
+      invalidUrl:"Saisissez une URL HumHub HTTPS valide, par exemple https://your-community.com",enterToken:"Saisissez votre jeton API Bearer.",permissionDenied:"L’autorisation de connexion à ce site n’a pas été accordée.",unknownError:"Erreur inconnue",button:"Vers HumHub",aria:"Publier cette publication sur HumHub",storageError:"Erreur de stockage",configure:"Configurez HumHub",
       addSpaces:"Ajoutez des espaces",gettingPost:"Récupération de la publication...",publishing:"Publication dans « {name} »...",
       published:"Publié dans « {name} » ✓",publishError:"Impossible de publier sur HumHub."
     }
