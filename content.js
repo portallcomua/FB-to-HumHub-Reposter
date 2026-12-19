@@ -1,11 +1,26 @@
 (() => {
   let language = 'en';
   const tr = (key, vars) => HHLocale.t(key, language, vars);
+  let targetHost = '';
+  function refreshTargetHost(callback) {
+    chrome.storage.local.get(['siteUrl'], data => {
+      try { targetHost = data.siteUrl ? new URL(data.siteUrl).host : ''; } catch (_) { targetHost = ''; }
+      if (callback) callback();
+    });
+  }
+  function buttonLabel() { return tr('addToSite', { site: targetHost || 'HumHub' }); }
+  function refreshButtonLabels() {
+    refreshTargetHost(() => document.querySelectorAll('.hh-repost-btn').forEach(button => {
+      button.textContent = buttonLabel();
+      button.setAttribute('aria-label', tr('aria', { site: targetHost || 'HumHub' }));
+    }));
+  }
+  refreshTargetHost();
   let scanQueued = false;
   HHLocale.getLanguage(lang => { language = lang; queueScan(); });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.preferredLanguage) {
-      HHLocale.getLanguage(lang => { language = lang; document.querySelectorAll('.hh-repost-btn').forEach(button => { button.textContent = tr('button'); button.setAttribute('aria-label', tr('aria')); }); });
+      HHLocale.getLanguage(lang => { language = lang; refreshButtonLabels(); });
     }
   });
 
@@ -55,8 +70,8 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'hh-repost-btn';
-      button.textContent = tr('button');
-      button.setAttribute('aria-label', tr('aria'));
+      button.textContent = buttonLabel();
+      button.setAttribute('aria-label', tr('aria', { site: targetHost || 'HumHub' }));
 
       button.addEventListener('click', (event) => {
         event.preventDefault();
@@ -103,10 +118,10 @@
           });
           dropdown.appendChild(item);
         });
-        const rect = wrapper.getBoundingClientRect();
         dropdown.style.position = 'fixed';
-        dropdown.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 240)) + 'px';
-        dropdown.style.top = Math.max(8, Math.min(rect.top - 8, window.innerHeight - 220)) + 'px';
+        dropdown.style.right = '12px';
+        dropdown.style.top = '12px';
+        dropdown.style.bottom = '12px';
         dropdown.dataset.owner = String(Date.now());
         document.body.appendChild(dropdown);
         const closeMenu = (event) => {
@@ -131,7 +146,7 @@
         showButtonError(button, String(error.message || error).slice(0, 50));
       } finally {
         button.disabled = false;
-        button.textContent = previousLabel || tr('button');
+        button.textContent = previousLabel || buttonLabel();
       }
     });
   }
@@ -203,7 +218,7 @@
     } finally {
       button.disabled = false;
       setTimeout(() => {
-        button.textContent = tr('button');
+        button.textContent = buttonLabel();
         button.classList.remove('hh-repost-success', 'hh-repost-error');
       }, 6000);
     }
