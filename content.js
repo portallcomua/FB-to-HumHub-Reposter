@@ -84,7 +84,7 @@
       try {
         const response = await chrome.runtime.sendMessage({ action: 'GET_HUMHUB_SPACES' });
         if (!response?.success || !Array.isArray(response.data) || !response.data.length) {
-          throw new Error(response?.error || tr('noSpaces'));
+          throw new Error(tr('noSpaces'));
         }
         const dropdown = document.createElement('div');
         dropdown.className = 'hh-space-dropdown';
@@ -93,7 +93,7 @@
           const item = document.createElement('button');
           item.type = 'button';
           item.className = 'hh-space-item';
-          item.textContent = '➜ ' + space.name;
+          item.textContent = '➜ ' + space.name + ' (#' + space.id + ')';
           item.title = tr('spaceId', {id: space.id});
           item.addEventListener('click', (event) => {
             event.preventDefault();
