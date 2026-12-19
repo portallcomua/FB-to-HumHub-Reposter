@@ -11,6 +11,7 @@ The runtime extension files are in the repository root:
 - `styles.css`
 - `popup.html`
 - `popup.js`
+- `icons/icon128.png.base64` (source artwork; the release workflow generates 16/48/128 px PNG icons)
 
 The release workflow validates JavaScript and the manifest on pushes to `main`, builds a ZIP for direct distribution, and publishes that ZIP as a GitHub Release asset when a version tag such as `v1.2.1` is pushed. This is direct distribution outside the Chrome Web Store: Chrome does not automatically update manually installed extension ZIPs. Customers must receive and install a newer build manually if a future update is provided. Do not advertise automatic updates.
 
@@ -26,13 +27,13 @@ The release workflow validates JavaScript and the manifest on pushes to `main`, 
 - Public payment status endpoint:
   https://uaserver.pp.ua/wp-json/upb/v1/license/status
 
-The extension does not ask customers to copy or enter Freemius license keys. After checkout, the customer enters the same email address used for the purchase and clicks **Check payment & Activate PRO**. The extension checks service 67 against the UA Project Manager payment records. Freemius webhook events update those records; sandbox purchases are not accepted as production PRO.
+The extension does not ask customers to copy license keys or manually enter a purchase email. After a successful HumHub connection, it silently checks service 67 against UA Project Manager using the connected HumHub account email (when exposed by the API) and the normalized HumHub domain. The UA Project Manager domain/email whitelist is also honored by the service status endpoint. Freemius webhook events update the payment records; sandbox purchases are not accepted as production PRO. A paid Freemius license is automatically bound to the HumHub domain when the API receives the matching purchaser email for its first activation.
 
 No Freemius Product Secret Key or API secret is embedded in the extension.
 
 ## Trial
 
-The 24-hour trial starts after the user saves the HumHub connection settings and the connection test succeeds. The trial timestamp is stored locally in Chrome storage. This client-side trial is not tamper-proof against deliberate clearing of extension storage or manipulation of the local browser profile.
+The 24-hour trial starts after the user saves the HumHub connection settings and the connection test succeeds. The trial timestamp is stored locally in Chrome storage. This client-side trial is not tamper-proof against deliberate clearing of extension storage or manipulation of the local browser profile. The popup puts connection settings first, then displays the 24-hour trial and Freemius checkout button. The Facebook post menu fetches the HumHub user's accessible Spaces from `GET /api/v1/space` each time it is opened; manual `ID = Name` entry is no longer required.
 
 ## Security and permissions
 
