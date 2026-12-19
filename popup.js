@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const TRIAL_MS = 24 * 60 * 60 * 1000;
   let trialStartedAt = null;
   let clockTimer = null;
+  let proActive = false;
   function setMessage(message, good = false) {
     status.style.color = good ? '#188038' : '#c62828';
     status.textContent = message;
@@ -33,6 +34,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderTrial() {
     const clock = $('trialClock');
     const note = $('trialNote');
+    const accessLabel = $('accessLabel');
+    if (proActive) {
+      if (accessLabel) accessLabel.textContent = tr('active');
+      clock.textContent = '✓';
+      clock.style.color = '#188038';
+      note.textContent = tr('paidLifetime');
+      $('buyBtn').hidden = true;
+      return;
+    }
+    if (accessLabel) accessLabel.textContent = tr('trial');
+    $('buyBtn').hidden = false;
     if (!trialStartedAt) {
       clock.textContent = tr('notStarted');
       note.textContent = tr('trialStart');
@@ -131,6 +143,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (data.siteUrl) $('siteUrl').value = data.siteUrl;
   if (data.apiToken) $('apiToken').value = data.apiToken;
   trialStartedAt = Number(data.trialStartedAt) || null;
+  // Resolve whitelist/Freemius entitlement whenever the popup opens, before showing a trial countdown.
+  if (data.siteUrl && data.apiToken) {
+    try {
+      const entitlement = await chrome.runtime.sendMessage({ action: 'CHECK_PRO_PAYMENT' });
+      proActive = !!(entitlement?.success && entitlement.data?.valid === true);
+      if (proActive) trialStartedAt = null;
+    } catch (_) { proActive = false; }
+  }
   renderTrial();
   clockTimer = setInterval(renderTrial, 1000);
   window.addEventListener('unload', () => clearInterval(clockTimer));
@@ -184,6 +204,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         trialStartedAt = Date.now();
         await chrome.storage.local.set({ trialStartedAt, trialLastSeenAt: trialStartedAt });
       }
+      const entitlement = await chrome.runtime.sendMessage({ action: 'CHECK_PRO_PAYMENT' }).catch(() => null);
+      proActive = !!(entitlement?.success && entitlement.data?.valid === true);
+      if (proActive) trialStartedAt = null;
       renderTrial();
       const spaces = await chrome.runtime.sendMessage({ action: 'GET_HUMHUB_SPACES' });
       if (spaces?.success) {
@@ -191,8 +214,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       } else {
         setMessage(tr('testOkNoSpaces'), true);
       }
-      // PRO entitlement is checked silently against the UAServer Pay Box.
-      chrome.runtime.sendMessage({ action: 'CHECK_PRO_PAYMENT' }).catch(() => {});
     } catch (error) {
       setMessage(tr('connectionError') + '\n' + (error.message || error));
     } finally {
