@@ -23,6 +23,11 @@ jobs:
           node --check content.js
           node --check popup.js
           node --check locale.js
+          mkdir -p icons
+          base64 -d icons/icon128.png.base64 > icons/icon128.png
+          convert icons/icon128.png -resize 48x48 icons/icon48.png
+          convert icons/icon128.png -resize 16x16 icons/icon16.png
+          file icons/icon16.png icons/icon48.png icons/icon128.png
 
       - name: Build clean install ZIP
         id: package
@@ -31,7 +36,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then VERSION="$(node -p "require('./manifest.json').version")"; fi
           ZIP="FB-to-HumHub-Reposter-${VERSION}.zip"
-          zip -j "$ZIP" manifest.json background.js content.js styles.css popup.html popup.js locale.js
+          zip -j "$ZIP" manifest.json background.js content.js styles.css popup.html popup.js locale.js icons/icon16.png icons/icon48.png icons/icon128.png
           echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
           unzip -t "$ZIP"
           unzip -l "$ZIP"
