@@ -169,13 +169,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!apiToken) { setMessage(tr('enterToken')); return; }
     $('saveBtn').disabled = true;
     try {
+      // Request optional host permission immediately in the Save click gesture.
+      // Awaiting another Chrome API first can discard the gesture and close the popup.
       const originPattern = site.origin + '/*';
-      const alreadyGranted = await chrome.permissions.contains({ origins: [originPattern] });
-      if (!alreadyGranted) {
-        const granted = await chrome.permissions.request({ origins: [originPattern] });
-        if (!granted) throw new Error(tr('permissionDenied'));
+      let granted = false;
+      try {
+        granted = await chrome.permissions.request({ origins: [originPattern] });
+      } catch (permissionError) {
+        throw new Error(tr('permissionDenied') + (permissionError?.message ? ' ' + permissionError.message : ''));
       }
-      const siteUrl = site.origin + site.pathname.replace(/\/$/, '');
+      if (!granted) throw new Error(tr('permissionDenied'));
+
+      const siteUrl = site.origin + site.pathname.replace(/\\/$/, '');
       await chrome.storage.local.set({ siteUrl, apiToken });
       setMessage(tr('saved'), true);
     } catch (error) {
