@@ -33,7 +33,7 @@ No Freemius Product Secret Key or API secret is embedded in the extension.
 
 ## Trial
 
-The 24-hour trial starts after the user saves the HumHub connection settings and the connection test succeeds. The trial timestamp is stored locally in Chrome storage. This client-side trial is not tamper-proof against deliberate clearing of extension storage or manipulation of the local browser profile. The popup puts connection settings first, then displays the 24-hour trial and Freemius checkout button. The Facebook post menu fetches the HumHub user's accessible Spaces from `GET /api/v1/space` each time it is opened; manual `ID = Name` entry is no longer required.
+The 24-hour trial starts after the user saves the HumHub connection settings and the connection test succeeds. The trial timestamp is stored locally in Chrome storage. This client-side trial is not tamper-proof against deliberate clearing of extension storage or manipulation of the local browser profile. The popup puts connection settings first, then displays the 24-hour trial and Freemius checkout button. The Facebook post menu fetches the HumHub user's accessible Spaces from `GET /api/v1/space` each time it is opened; manual `ID = Name` entry is no longer required. The popup also requests the active project advertisement from UA Project Manager's public `/wp-json/uapm/v1/ad/{project-slug}` endpoint and falls back to the UAServer promotional link when no active campaign is returned. The Freemius checkout link is prefilled with the HumHub account email when the API exposes it.
 
 ## Security and permissions
 
