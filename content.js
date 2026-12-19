@@ -15,12 +15,20 @@
       button.setAttribute('aria-label', tr('aria', { site: targetHost || 'HumHub' }));
     }));
   }
-  refreshTargetHost();
+  refreshTargetHost(() => {
+    document.querySelectorAll('.hh-repost-btn').forEach(button => {
+      button.textContent = buttonLabel();
+      button.setAttribute('aria-label', tr('aria', { site: targetHost || 'HumHub' }));
+    });
+    queueScan();
+  });
   let scanQueued = false;
   HHLocale.getLanguage(lang => { language = lang; queueScan(); });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.preferredLanguage) {
       HHLocale.getLanguage(lang => { language = lang; refreshButtonLabels(); });
+    } else if (area === 'local' && changes.siteUrl) {
+      refreshButtonLabels();
     }
   });
 
