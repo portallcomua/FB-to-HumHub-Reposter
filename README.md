@@ -11,7 +11,7 @@ The runtime extension files are in the repository root:
 - `styles.css`
 - `popup.html`
 - `popup.js`
-- `icons/icon128.png.base64` (source artwork; the release workflow generates 16/48/128 px PNG icons)
+- `icons/icon16.png.base64`, `icons/icon48.png.base64`, `icons/icon128.png.base64` (source artwork; the release workflow decodes all three PNG sizes)
 
 The release workflow validates JavaScript and the manifest on pushes to `main`, builds a ZIP for direct distribution, and publishes that ZIP as a GitHub Release asset when a version tag such as `v1.2.1` is pushed. This is direct distribution outside the Chrome Web Store: Chrome does not automatically update manually installed extension ZIPs. Customers must receive and install a newer build manually if a future update is provided. Do not advertise automatic updates.
 
