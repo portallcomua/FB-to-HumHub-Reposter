@@ -85,20 +85,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     const slot = $('uapmAdContent');
     if (!slot) return;
     const slugs = ['fb-to-humhub-reposter-pro', 'fb-to-humhub-reposter'];
+    const fragments = [];
     for (const slug of slugs) {
       try {
-        const response = await fetch('https://uaserver.pp.ua/wp-json/uapm/v1/ad/' + slug, {
-          headers: { 'Accept': 'application/json' },
-          cache: 'no-store'
+        const response = await fetch('https://uaserver.pp.ua/wp-json/uapm/v1/project-config/' + slug, {
+          headers: { 'Accept': 'application/json' }, cache: 'no-store'
         });
-        if (!response.ok) continue;
-        const payload = await response.json();
-        if (payload?.active && payload.html) {
-          const safe = safeBannerHtml(payload.html);
-          if (safe.trim()) { slot.innerHTML = safe; return; }
+        if (response.ok) {
+          const config = await response.json();
+          if (config?.project_banner_html) {
+            const safe = safeBannerHtml(config.project_banner_html);
+            if (safe.trim()) fragments.push(safe);
+          }
+          if (config?.all_projects_url) {
+            const link = document.createElement('p');
+            const a = document.createElement('a');
+            a.href = config.all_projects_url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = tr('adLink');
+            link.appendChild(a);
+            fragments.push(link.outerHTML);
+          }
         }
       } catch (_) {}
+      try {
+        const response = await fetch('https://uaserver.pp.ua/wp-json/uapm/v1/ad/' + slug, {
+          headers: { 'Accept': 'application/json' }, cache: 'no-store'
+        });
+        if (response.ok) {
+          const payload = await response.json();
+          if (payload?.active && payload.html) {
+            const safe = safeBannerHtml(payload.html);
+            if (safe.trim()) fragments.push(safe);
+          }
+        }
+      } catch (_) {}
+      if (fragments.length) break;
     }
+    if (fragments.length) slot.innerHTML = fragments.join('<div style="height:8px"></div>');
   }
   loadProjectManagerBanner();
 
