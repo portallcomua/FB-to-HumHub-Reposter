@@ -4,6 +4,30 @@ const UPB_LICENSE_STATUS_URL = 'https://uaserver.pp.ua/wp-json/upb/v1/license/st
 const UPB_SERVICE_ID = '67';
 const PAYMENT_URL = 'https://checkout.freemius.com/product/49637/plan/87701/';
 
+// Keep connection settings in Chrome Sync so they can be restored after reinstall.
+chrome.runtime.onInstalled.addListener(async () => {
+  try {
+    const keys = ['siteUrl', 'apiToken'];
+    const [local, synced] = await Promise.all([
+      chrome.storage.local.get(keys),
+      chrome.storage.sync.get(keys)
+    ]);
+    const restored = {};
+    keys.forEach(key => {
+      if (typeof synced[key] === 'string' && synced[key]) restored[key] = synced[key];
+      else if (typeof local[key] === 'string' && local[key]) restored[key] = local[key];
+    });
+    if (Object.keys(restored).length) {
+      await Promise.all([
+        chrome.storage.local.set(restored),
+        chrome.storage.sync.set(restored)
+      ]);
+    }
+  } catch (error) {
+    console.warn('FB to HumHub: could not migrate settings to Chrome Sync:', error);
+  }
+});
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'TEST_HUMHUB_CONNECTION') {
     testConnection()
