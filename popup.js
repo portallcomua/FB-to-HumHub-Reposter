@@ -180,7 +180,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       if (!granted) throw new Error(tr('permissionDenied'));
 
-      const siteUrl = site.origin + site.pathname.replace(/\\/$/, '');
+      const siteUrl = site.origin + site.pathname.replace(/\/$/, '');
       await chrome.storage.local.set({ siteUrl, apiToken });
       setMessage(tr('saved'), true);
     } catch (error) {
