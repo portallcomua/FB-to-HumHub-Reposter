@@ -139,6 +139,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   loadProjectManagerBanner();
 
+  // Restore HumHub connection settings from Chrome Sync after reinstall.
+  async function restoreSyncedSettings() {
+    const keys = ['siteUrl', 'apiToken'];
+    const [local, synced] = await Promise.all([
+      chrome.storage.local.get(keys),
+      chrome.storage.sync.get(keys)
+    ]);
+    const restored = {};
+    keys.forEach(key => {
+      if (typeof synced[key] === 'string' && synced[key]) restored[key] = synced[key];
+      else if (typeof local[key] === 'string' && local[key]) restored[key] = local[key];
+    });
+    if (Object.keys(restored).length) {
+      await Promise.all([
+        chrome.storage.local.set(restored),
+        chrome.storage.sync.set(restored)
+      ]);
+    }
+  }
+  try { await restoreSyncedSettings(); } catch (error) {
+    console.warn('FB to HumHub: Chrome Sync settings could not be restored:', error);
+  }
+
   const data = await chrome.storage.local.get(['siteUrl', 'apiToken', 'trialStartedAt']);
   if (data.siteUrl) $('siteUrl').value = data.siteUrl;
   if (data.apiToken) $('apiToken').value = data.apiToken;
@@ -182,7 +205,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const siteUrl = site.origin + site.pathname.replace(/\/$/, '');
       await chrome.storage.local.set({ siteUrl, apiToken });
-      setMessage(tr('saved'), true);
+      try {
+        await chrome.storage.sync.set({ siteUrl, apiToken });
+        setMessage(tr('saved'), true);
+      } catch (syncError) {
+        setMessage('Налаштування збережено на цьому пристрої, але Chrome Sync не зміг синхронізувати їх. Перевірте вільне місце в синхронізації.');
+      }
     } catch (error) {
       setMessage(error.message);
     } finally {
