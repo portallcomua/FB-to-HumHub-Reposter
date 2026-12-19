@@ -53,6 +53,55 @@ document.addEventListener('DOMContentLoaded', async () => {
     note.textContent = tr('remaining');
   }
 
+  function safeBannerHtml(raw) {
+    const parsed = new DOMParser().parseFromString(String(raw || ''), 'text/html');
+    const allowed = new Set(['A','IMG','DIV','SPAN','P','STRONG','EM','SMALL']);
+    const walk = (node) => {
+      Array.from(node.children).forEach(child => {
+        if (!allowed.has(child.tagName)) {
+          child.replaceWith(document.createTextNode(child.textContent || ''));
+          return;
+        }
+        Array.from(child.attributes).forEach(attr => {
+          if (!['href','src','alt','title','class'].includes(attr.name.toLowerCase())) child.removeAttribute(attr.name);
+        });
+        ['href','src'].forEach(name => {
+          if (!child.hasAttribute(name)) return;
+          try {
+            const url = new URL(child.getAttribute(name), 'https://uaserver.pp.ua/');
+            if (url.protocol !== 'https:') child.removeAttribute(name);
+            else child.setAttribute(name, url.href);
+          } catch (_) { child.removeAttribute(name); }
+        });
+        if (child.tagName === 'A') { child.target = '_blank'; child.rel = 'noopener noreferrer'; }
+        walk(child);
+      });
+    };
+    walk(parsed.body);
+    return parsed.body.innerHTML;
+  }
+
+  async function loadProjectManagerBanner() {
+    const slot = $('uapmAdContent');
+    if (!slot) return;
+    const slugs = ['fb-to-humhub-reposter-pro', 'fb-to-humhub-reposter'];
+    for (const slug of slugs) {
+      try {
+        const response = await fetch('https://uaserver.pp.ua/wp-json/uapm/v1/ad/' + slug, {
+          headers: { 'Accept': 'application/json' },
+          cache: 'no-store'
+        });
+        if (!response.ok) continue;
+        const payload = await response.json();
+        if (payload?.active && payload.html) {
+          const safe = safeBannerHtml(payload.html);
+          if (safe.trim()) { slot.innerHTML = safe; return; }
+        }
+      } catch (_) {}
+    }
+  }
+  loadProjectManagerBanner();
+
   const data = await chrome.storage.local.get(['siteUrl', 'apiToken', 'trialStartedAt']);
   if (data.siteUrl) $('siteUrl').value = data.siteUrl;
   if (data.apiToken) $('apiToken').value = data.apiToken;
@@ -98,6 +147,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const response = await chrome.runtime.sendMessage({ action: 'TEST_HUMHUB_CONNECTION' });
       if (!response?.success) throw new Error(response?.error || tr('unknownError'));
+      const humhubEmail = String(response.data?.user?.email || response.data?.user?.profile?.email || '').trim();
+      if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(humhubEmail)) {
+        const checkout = new URL('https://checkout.freemius.com/product/49637/plan/87701/');
+        checkout.searchParams.set('user_email', humhubEmail);
+        checkout.searchParams.set('readonly_user', 'true');
+        $('buyBtn').href = checkout.toString();
+      }
       const stored = await chrome.storage.local.get(['trialStartedAt']);
       if (!Number(stored.trialStartedAt)) {
         trialStartedAt = Date.now();
