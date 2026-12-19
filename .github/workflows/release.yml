@@ -36,7 +36,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then VERSION="$(node -p "require('./manifest.json').version")"; fi
           ZIP="FB-to-HumHub-Reposter-${VERSION}.zip"
-          zip -j "$ZIP" manifest.json background.js content.js styles.css popup.html popup.js locale.js icons/icon16.png icons/icon48.png icons/icon128.png
+          zip "$ZIP" manifest.json background.js content.js styles.css popup.html popup.js locale.js icons/icon16.png icons/icon48.png icons/icon128.png
           echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
           unzip -t "$ZIP"
           unzip -l "$ZIP"
