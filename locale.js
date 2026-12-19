@@ -1,7 +1,7 @@
 (() => {
   const messages = {
     uk: {
-      title:"FB-to-HumHub Reposter PRO",trial:"Безкоштовний пробний період — 24 години",notStarted:"Не розпочато",
+      title:"FB-to-HumHub Reposter PRO",settingsTitle:"Налаштування",accessTitle:"Пробний період і покупка",adText:"Інші інструменти для вашої спільноти HumHub:",adLink:"UAServer",loadingSpaces:"Завантаження просторів…",noSpaces:"Не вдалося отримати доступні простори HumHub.",spaceId:"ID простору: {id}",testOk:"Підключення успішне. Знайдено просторів: {count}.",testOkNoSpaces:"Підключення успішне, але список просторів недоступний.",trial:"Безкоштовний пробний період — 24 години",notStarted:"Не розпочато",
       trialStart:"Почнеться після збереження налаштувань та успішної перевірки підключення HumHub.",
       trialExpired:"Пробний період завершився",buyContinue:"Придбайте PRO, щоб продовжити публікацію.",
       remaining:"Залишилося (години : хвилини : секунди).",proOff:"PRO не активовано",proChecking:"Перевірка статусу PRO...",
@@ -23,7 +23,7 @@
       published:"Опубліковано у «{name}» ✓",publishError:"Не вдалося опублікувати в HumHub."
     },
     en: {
-      title:"FB-to-HumHub Reposter PRO",trial:"24-hour free trial",notStarted:"Not started",
+      title:"FB-to-HumHub Reposter PRO",settingsTitle:"Settings",accessTitle:"Trial and purchase",adText:"More tools for your HumHub community:",adLink:"UAServer",loadingSpaces:"Loading spaces…",noSpaces:"Could not retrieve accessible HumHub spaces.",spaceId:"Space ID: {id}",testOk:"Connection successful. Spaces found: {count}.",testOkNoSpaces:"Connection successful, but the spaces list is unavailable.",trial:"24-hour free trial",notStarted:"Not started",
       trialStart:"Starts after saving settings and successfully testing the HumHub connection.",
       trialExpired:"Trial expired",buyContinue:"Purchase PRO to continue publishing.",
       remaining:"Time remaining (hours : minutes : seconds).",proOff:"PRO is not activated",proChecking:"Checking PRO status...",
@@ -45,7 +45,7 @@
       published:"Published to “{name}” ✓",publishError:"Could not publish to HumHub."
     },
     de: {
-      title:"FB-to-HumHub Reposter PRO",trial:"24 Stunden kostenlos testen",notStarted:"Nicht gestartet",
+      title:"FB-to-HumHub Reposter PRO",settingsTitle:"Einstellungen",accessTitle:"Testphase und Kauf",adText:"Weitere Tools für Ihre HumHub-Community:",adLink:"UAServer",loadingSpaces:"Spaces werden geladen…",noSpaces:"Zugängliche HumHub-Spaces konnten nicht geladen werden.",spaceId:"Space-ID: {id}",testOk:"Verbindung erfolgreich. Gefundene Spaces: {count}.",testOkNoSpaces:"Verbindung erfolgreich, aber die Space-Liste ist nicht verfügbar.",trial:"24 Stunden kostenlos testen",notStarted:"Nicht gestartet",
       trialStart:"Beginnt nach dem Speichern der Einstellungen und einem erfolgreichen Verbindungstest mit HumHub.",
       trialExpired:"Testzeitraum abgelaufen",buyContinue:"Kaufen Sie PRO, um weiter zu veröffentlichen.",
       remaining:"Verbleibende Zeit (Stunden : Minuten : Sekunden).",proOff:"PRO ist nicht aktiviert",proChecking:"PRO-Status wird geprüft...",
@@ -67,7 +67,7 @@
       published:"In „{name}“ veröffentlicht ✓",publishError:"Veröffentlichung auf HumHub fehlgeschlagen."
     },
     fr: {
-      title:"FB-to-HumHub Reposter PRO",trial:"Essai gratuit de 24 heures",notStarted:"Non démarré",
+      title:"FB-to-HumHub Reposter PRO",settingsTitle:"Paramètres",accessTitle:"Essai et achat",adText:"Plus d’outils pour votre communauté HumHub :",adLink:"UAServer",loadingSpaces:"Chargement des espaces…",noSpaces:"Impossible de récupérer les espaces HumHub accessibles.",spaceId:"ID de l’espace : {id}",testOk:"Connexion réussie. Espaces trouvés : {count}.",testOkNoSpaces:"Connexion réussie, mais la liste des espaces est indisponible.",trial:"Essai gratuit de 24 heures",notStarted:"Non démarré",
       trialStart:"Commence après l’enregistrement des paramètres et un test de connexion HumHub réussi.",
       trialExpired:"Période d’essai terminée",buyContinue:"Achetez PRO pour continuer à publier.",
       remaining:"Temps restant (heures : minutes : secondes).",proOff:"PRO n’est pas activé",proChecking:"Vérification du statut PRO...",
