@@ -181,7 +181,7 @@ async function listHumHubSpaces() {
     if (!results.length) break;
   }
   const spaces = candidates
-    .filter(space => space && /^\\d+$/.test(String(space.id || space.space_id || '')) && String(space.name || space.title || '').trim())
+    .filter(space => space && /^\d+$/.test(String(space.id || space.space_id || '')) && String(space.name || space.title || '').trim())
     .map(space => ({ id: String(space.id || space.space_id), name: String(space.name || space.title).trim() }))
     .filter((space, index, all) => all.findIndex(item => item.id === space.id) === index)
     .sort((a, b) => a.name.localeCompare(b.name));
