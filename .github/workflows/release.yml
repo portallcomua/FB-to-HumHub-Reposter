@@ -25,8 +25,8 @@ jobs:
           node --check locale.js
           mkdir -p icons
           base64 -d icons/icon128.png.base64 > icons/icon128.png
-          convert icons/icon128.png -resize 48x48 icons/icon48.png
-          convert icons/icon128.png -resize 16x16 icons/icon16.png
+          base64 -d icons/icon48.png.base64 > icons/icon48.png
+          base64 -d icons/icon16.png.base64 > icons/icon16.png
           file icons/icon16.png icons/icon48.png icons/icon128.png
 
       - name: Build clean install ZIP
