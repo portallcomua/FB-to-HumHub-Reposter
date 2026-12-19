@@ -83,18 +83,21 @@ async function validateStoredLicense() {
   const state = await chrome.storage.local.get([
     'licenseActive', 'licenseLastVerifiedAt', 'licenseSiteUrl', 'siteUrl'
   ]);
-  if (!state.licenseActive) return false;
-  if (!state.siteUrl || state.licenseSiteUrl !== state.siteUrl) return false;
+  if (!state.siteUrl) return false;
+  if (state.licenseSiteUrl && state.licenseSiteUrl !== state.siteUrl) return false;
 
+  // Check every time before publishing so a completed Freemius purchase activates
+  // automatically without a separate email field or activation button.
   try {
     await checkProPayment();
     return true;
   } catch (error) {
     if (error.paymentInvalid) return false;
     const lastVerified = Number(state.licenseLastVerifiedAt) || 0;
-    // Preserve a previously confirmed purchase during a temporary UAServer outage.
-    if (lastVerified && Date.now() - lastVerified <= 24 * 60 * 60 * 1000) return true;
-    throw error;
+    // A prior confirmed PRO entitlement survives a temporary UAServer outage.
+    if (state.licenseActive && lastVerified && Date.now() - lastVerified <= 24 * 60 * 60 * 1000) return true;
+    // The free trial must keep working when the license service is temporarily unavailable.
+    return false;
   }
 }
 
