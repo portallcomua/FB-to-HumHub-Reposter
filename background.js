@@ -246,7 +246,7 @@ async function handlePublish({ containerId: spaceId, message, imageUrls = [], so
         ? url.origin + url.pathname : '';
     } catch (_) { return ''; }
   })();
-  const postMessage = [String(message || '').trim(), safeSourceUrl].filter(Boolean).join('\\n\\n');
+  const postMessage = [String(message || '').trim(), safeSourceUrl].filter(Boolean).join('\n\n');
   if (!postMessage) throw new Error('Не вдалося отримати текст або посилання на допис Facebook.');
 
   const target = await resolveContentContainer(siteUrl, apiToken, id);
