@@ -109,6 +109,16 @@
         if (!response?.success || !Array.isArray(response.data) || !response.data.length) {
           throw new Error(tr('noSpaces'));
         }
+        if (isFacebookReel(article)) {
+          const reelsSpace = response.data.find(space =>
+            /^(reels?|рілз|рілзи|рилс|рилзы)$/i.test(String(space.name || '').trim())
+          );
+          if (reelsSpace) {
+            await publishPost(article, reelsSpace.id, reelsSpace.name, button, true);
+            return;
+          }
+        }
+
         const dropdown = document.createElement('div');
         dropdown.className = 'hh-space-dropdown';
         dropdown.setAttribute('role', 'menu');
@@ -195,21 +205,47 @@
     return [...new Set(urls)].slice(0, 10);
   }
 
-  async function publishPost(article, spaceId, spaceName, button) {
+  function getFacebookReelUrl(article) {
+    const link = Array.from(article.querySelectorAll('a[href]')).find(anchor => {
+      try {
+        const url = new URL(anchor.href, location.href);
+        return url.hostname.endsWith('facebook.com') && /\\/reel\\//i.test(url.pathname);
+      } catch (_) { return false; }
+    });
+    if (link) {
+      const url = new URL(link.href, location.href);
+      return url.origin + url.pathname;
+    }
+    try {
+      const current = new URL(location.href);
+      if (current.hostname.endsWith('facebook.com') && /\\/reel\\//i.test(current.pathname)) {
+        return current.origin + current.pathname;
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function isFacebookReel(article) {
+    return !!getFacebookReelUrl(article);
+  }
+
+  async function publishPost(article, spaceId, spaceName, button, isReel = false) {
     button.disabled = true;
     button.textContent = tr('gettingPost');
 
     try {
-      const text = getPostText(article);
+      const sourceUrl = isReel ? getFacebookReelUrl(article) : '';
+      const text = getPostText(article) || (sourceUrl ? 'Facebook Reel' : '');
       if (!text) throw new Error('Не вдалося знайти текст допису. Відкрийте допис повністю та повторіть.');
 
-      // Do not append the Facebook source URL to the HumHub post.
       const imageUrls = getImageUrls(article);
       button.textContent = tr('publishing', {name: spaceName});
       const response = await chrome.runtime.sendMessage({
         action: 'PUBLISH_TO_HUMHUB',
         containerId: spaceId,
         message: text,
+        sourceUrl,
+        contentType: isReel ? 'reel' : 'post',
         imageUrls
       });
 
