@@ -242,7 +242,7 @@ async function handlePublish({ containerId: spaceId, message, imageUrls = [], so
     try {
       const url = new URL(sourceUrl);
       return url.protocol === 'https:' && (url.hostname === 'facebook.com' || url.hostname.endsWith('.facebook.com')) &&
-        (/\\/reel\\//i.test(url.pathname) || /\\/videos?\\//i.test(url.pathname))
+        (/\/reel\//i.test(url.pathname) || /\/videos?\//i.test(url.pathname))
         ? url.origin + url.pathname : '';
     } catch (_) { return ''; }
   })();
