@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FB to HumHub Reposter",
-  "version": "1.2.8",
-  "description": "Republish supported Facebook posts with text and photos to a selected HumHub space",
+  "version": "1.2.9",
+  "description": "Save Facebook Reels and republish supported feed posts to a HumHub space",
   "permissions": [
     "storage"
   ],
