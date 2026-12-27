@@ -17,8 +17,9 @@
   }
   refreshTargetHost(() => {
     document.querySelectorAll('.hh-repost-btn').forEach(button => {
-      button.textContent = buttonLabel();
-      button.setAttribute('aria-label', tr('aria', { site: targetHost || 'HumHub' }));
+      const reel = isFacebookReel(button.closest('[role="article"]') || document);
+      button.textContent = reel ? tr('saveReel') : buttonLabel();
+      button.setAttribute('aria-label', reel ? tr('saveReel') : tr('aria', { site: targetHost || 'HumHub' }));
     });
     queueScan();
   });
