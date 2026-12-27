@@ -232,18 +232,28 @@ async function resolveContentContainer(siteUrl, apiToken, spaceId) {
   return { containerId: String(containerId), spaceName: space.name || ('ID ' + spaceId) };
 }
 
-async function handlePublish({ containerId: spaceId, message, imageUrls = [] }) {
+async function handlePublish({ containerId: spaceId, message, imageUrls = [], sourceUrl = '', contentType = 'post' }) {
   await assertTrialAvailable();
   const { siteUrl, apiToken } = await getSettings();
   const id = String(spaceId || '').trim();
-  if (!/^\d+$/.test(id)) throw new Error('Некоректний ID простору HumHub: ' + id);
-  if (!String(message || '').trim()) throw new Error('Не вдалося отримати текст допису Facebook.');
+  if (!/^\\d+$/.test(id)) throw new Error('Некоректний ID простору HumHub: ' + id);
+
+  const safeSourceUrl = (() => {
+    try {
+      const url = new URL(sourceUrl);
+      return url.protocol === 'https:' && url.hostname.endsWith('facebook.com') &&
+        (/\\/reel\\//i.test(url.pathname) || /\\/videos?\\//i.test(url.pathname))
+        ? url.origin + url.pathname : '';
+    } catch (_) { return ''; }
+  })();
+  const postMessage = [String(message || '').trim(), safeSourceUrl].filter(Boolean).join('\\n\\n');
+  if (!postMessage) throw new Error('Не вдалося отримати текст або посилання на допис Facebook.');
 
   const target = await resolveContentContainer(siteUrl, apiToken, id);
   const postData = await apiRequest(siteUrl, apiToken, '/post/container/' + encodeURIComponent(target.containerId), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data: { message: String(message).trim() } })
+    body: JSON.stringify({ data: { message: postMessage } })
   });
   const postId = postData?.id;
   if (!postId) throw new Error('HumHub не повернув ID створеного допису. Відповідь: ' + JSON.stringify(postData).slice(0, 500));
