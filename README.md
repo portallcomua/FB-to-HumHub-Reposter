@@ -43,6 +43,10 @@ The 24-hour trial starts after the user saves the HumHub connection settings and
 - HumHub Bearer tokens are sent only in the Authorization header, never in URL query parameters.
 - The extension rejects non-HTTPS HumHub endpoints.
 
+## Facebook Reels
+
+Create a HumHub Space named **Reels** (or **Рілз** / **Рілзи**) and make it accessible to the connected HumHub account. When the extension recognizes a Facebook Reel permalink, its **Save Reel** action publishes the caption and original Reel link directly to that Space. If no matching Space exists, the normal Space picker remains available and the Reel link is included in the regular post. The extension shares the Reel link; it does not download or upload Facebook's protected video stream as a native HumHub video attachment.
+
 ## Support
 
 Facebook support page: https://www.facebook.com/bestuaserver
