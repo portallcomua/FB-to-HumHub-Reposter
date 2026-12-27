@@ -211,7 +211,7 @@
     const link = Array.from(article.querySelectorAll('a[href]')).find(anchor => {
       try {
         const url = new URL(anchor.href, location.href);
-        return url.hostname.endsWith('facebook.com') && /\\/reel\\//i.test(url.pathname);
+        return url.hostname.endsWith('facebook.com') && /\/reel\//i.test(url.pathname);
       } catch (_) { return false; }
     });
     if (link) {
@@ -220,7 +220,7 @@
     }
     try {
       const current = new URL(location.href);
-      if (current.hostname.endsWith('facebook.com') && /\\/reel\\//i.test(current.pathname)) {
+      if (current.hostname.endsWith('facebook.com') && /\/reel\//i.test(current.pathname)) {
         return current.origin + current.pathname;
       }
     } catch (_) {}
