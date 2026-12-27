@@ -11,8 +11,8 @@
   function buttonLabel() { return tr('addToSite', { site: targetHost || 'HumHub' }); }
   function refreshButtonLabels() {
     refreshTargetHost(() => document.querySelectorAll('.hh-repost-btn').forEach(button => {
-      button.textContent = buttonLabel();
-      button.setAttribute('aria-label', tr('aria', { site: targetHost || 'HumHub' }));
+      button.textContent = isFacebookReel(article) ? tr('saveReel') : buttonLabel();
+      button.setAttribute('aria-label', isFacebookReel(article) ? tr('saveReel') : tr('aria', { site: targetHost || 'HumHub' }));
     }));
   }
   refreshTargetHost(() => {
@@ -67,6 +67,7 @@
   function injectButtons() {
     if (!document.body) return;
     document.querySelectorAll('[role="article"]').forEach((article) => {
+      if (article.closest('[data-testid="UFI2Comment/root"], [data-pagelet*="Comment"]')) return;
       if (article.querySelector(':scope .hh-repost-wrapper')) return;
 
       const actionBar = findActionBar(article);
