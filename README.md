@@ -49,6 +49,6 @@ Facebook support page: https://www.facebook.com/bestuaserver
 
 ## Supported scope
 
-The intended workflow covers supported Facebook feed posts containing text and photos. Do not advertise video, Reels, Stories, comments, or every Facebook post layout as supported.
+The extension detects Facebook Reel permalink cards and routes them automatically to an accessible HumHub Space named “Reels” (or “Рілз” / “Рілзи”). If no dedicated Reels Space exists or Facebook does not expose a Reel permalink, the user can publish the item as a regular HumHub post in another selected Space. Reels are shared as a post containing the caption and original Facebook Reel link; native video-file transfer is not claimed. Standard feed posts continue to support text and photos. Stories, comments, and every Facebook post layout are not supported.
 
 The extension is independent and is not affiliated with or endorsed by Meta or HumHub GmbH.
