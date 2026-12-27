@@ -132,7 +132,7 @@
             event.preventDefault();
             event.stopPropagation();
             dropdown.remove();
-            publishPost(article, space.id, space.name, button);
+            publishPost(article, space.id, space.name, button, isFacebookReel(article));
           });
           dropdown.appendChild(item);
         });
